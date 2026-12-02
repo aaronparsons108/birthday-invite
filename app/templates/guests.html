@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Guest list{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h1 class="section-title">Guest list</h1>
+
+  <div class="counts">
+    <div><strong>{{ counts.coming }}</strong><span>heads coming</span></div>
+    <div><strong>{{ counts.not_coming }}</strong><span>can&rsquo;t make it</span></div>
+    <div><strong>{{ counts.replies }}</strong><span>replies</span></div>
+    <div><strong>{{ counts.gifts }}</strong><span>drinks in the swap</span></div>
+  </div>
+
+  {% if rsvps %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Going</th><th>+</th><th>Swap</th><th>Contact</th><th>Note</th><th>Replied (UTC)</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rsvps %}
+        <tr>
+          <td>{{ r['name'] }}</td>
+          <td>{{ 'Yes' if r['attending'] else 'No' }}</td>
+          <td>{{ r['guests'] }}</td>
+          <td>{{ (r['white_elephant'] + r['guest_gifts']) or '-' }}</td>
+          <td>{{ r['contact'] }}</td>
+          <td>{{ r['message'] }}</td>
+          <td class="dim">{{ r['submitted_at'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="tagline">No replies yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

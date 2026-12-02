@@ -1,0 +1,21 @@
+services:
+  invite:
+    build: .
+    image: birthday-invite
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # local development: templates re-read from disk on every request.
+      # Drop this (or set 0) when you host it for real.
+      DEV: "1"
+    volumes:
+      # RSVPs persist on your machine, not inside the container
+      - ./data:/srv/data
+      # edit templates/CSS and just refresh the browser (gunicorn --reload)
+      - ./app:/srv/app
+    command: >
+      gunicorn --bind 0.0.0.0:8000 --workers 2 --reload
+      --access-logfile - wsgi:application
+    restart: unless-stopped

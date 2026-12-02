@@ -1,0 +1,44 @@
+# Production stack: the app + Caddy in front for automatic HTTPS.
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Differences from the local docker-compose.yml on purpose:
+#   - no ./app bind mount   (the image is the source of truth)
+#   - no DEV=1              (templates cached in memory, no disk check per render)
+#   - no --reload           (workers don't restart on file changes)
+#   - app port not published (only Caddy is reachable from outside)
+
+services:
+  invite:
+    build: .
+    image: birthday-invite
+    env_file:
+      - .env
+    environment:
+      TRUST_PROXY: "1"
+    volumes:
+      # named volume, not a bind mount: on Linux a host ./data would be owned by
+      # root and the container's non-root user could not write RSVPs into it
+      - rsvp_data:/srv/data
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - invite
+    ports:
+      - "80:80"
+      - "443:443"
+    env_file:
+      - .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  rsvp_data:
+  caddy_data:
+  caddy_config:

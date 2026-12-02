@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ party.possessive_line }}{% endblock %}</title>
+
+  <!-- link preview (what people see when you text the link) -->
+  <meta property="og:title" content="{{ party.possessive_line }}">
+  <meta property="og:description" content="{{ party.date_long }} &middot; {{ party.time_range }} &middot; {{ party.venue_name }}">
+  <meta property="og:type" content="website">
+  {% if party.poster %}
+  <meta property="og:image" content="{{ url_for('static', filename='img/' ~ party.poster, _external=True) }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
+  <meta name="theme-color" content="#120d1c">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    :root {
+      --accent: {{ party.accent }};
+      --accent-soft: {{ party.accent_soft }};
+    }
+  </style>
+</head>
+<body>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

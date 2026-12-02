@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Thanks!{% endblock %}
+
+{% block content %}
+<section class="hero card center">
+  {% if coming %}
+    <p class="eyebrow">You&rsquo;re on the list</p>
+    <h1 class="display"><span class="word">See you there{% if first_name %}, {{ first_name }}{% endif %}!</span></h1>
+    <p class="tagline">{{ party.date_long }} &middot; {{ party.time_range }} &middot; {{ party.venue_name }}</p>
+    <div class="row">
+      <a class="btn" href="{{ url_for('invite.invite_ics') }}">Add to calendar</a>
+      <a class="btn ghost" href="{{ url_for('invite.index') }}">Back to the invite</a>
+    </div>
+  {% else %}
+    <p class="eyebrow">Got it</p>
+    <h1 class="display"><span class="word">Next time!</span></h1>
+    <p class="tagline">Thanks for letting me know{% if first_name %}, {{ first_name }}{% endif %}.</p>
+    <div class="row">
+      <a class="btn ghost" href="{{ url_for('invite.index') }}">Back to the invite</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+# SITE_DOMAIN and ADMIN_EMAIL come from .env.
+# Caddy fetches and renews a Let's Encrypt certificate on its own -- nothing to do
+# but point the domain's DNS at this server first.
+
+{$SITE_DOMAIN} {
+	tls {$ADMIN_EMAIL}
+
+	encode gzip
+
+	# the guest list is the one page worth keeping out of search results
+	header /guests* -Server
+	header /guests* X-Robots-Tag "noindex, nofollow"
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy invite:8000
+}
