@@ -1,0 +1,23 @@
+{# white_elephant: Gift swap rules. Also adds two questions to the RSVP form. #}
+<section class="card swap" id="white-elephant">
+  <h2 class="section-title">White Elephant <span class="by">optional gift swap</span></h2>
+  <p class="lede">
+    The classic gift-swap game{% if party.gift != 'gift' %}, except every gift is {{ party.a_gift }}{% endif %}.
+    Totally optional &mdash; plenty of people will just come for the party.
+  </p>
+  <ol class="rules">
+    <li><strong>Bring {{ party.a_gift }}</strong> you&rsquo;d be happy to unwrap yourself{% if party.gift_budget %}
+      &mdash; keep it around {{ party.gift_budget }}{% endif %}.</li>
+    <li><strong>Wrap it</strong> so nobody can tell what it is. Bag, paper, duct tape, we don't judge.</li>
+    <li><strong>Add it to the pile</strong> when you arrive, and grab a number.</li>
+    <li><strong>Number 1 opens first.</strong> After that, on your turn you either unwrap something
+      new or steal {{ party.a_gift }} someone already opened.</li>
+    <li><strong>Get stolen from and you pick again</strong>, open a new one or steal from
+      somebody else (just not the person who took yours back immediately).</li>
+    <li><strong>Three steals and {{ party.a_gift }} is frozen.</strong> It stays with whoever's holding it.</li>
+    <li><strong>Number 1 goes last too</strong>, with one final chance to swap into anything unfrozen.</li>
+  </ol>
+  <p class="fineprint">
+    Not playing? No worries &mdash; just come for the party.
+  </p>
+</section>

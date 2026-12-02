@@ -66,6 +66,33 @@ def test_no_poster_falls_back_to_big_type(page):
     assert 'class="display"' in body
 
 
+# --- sections ------------------------------------------------------------
+def test_sections_render_in_the_order_listed(page):
+    body = page(SECTIONS="rsvp, details, hero")
+    assert body.index('id="rsvp"') < body.index('class="details') < body.index('class="hero')
+
+
+def test_unknown_section_fails_at_startup(monkeypatch, tmp_path):
+    monkeypatch.setenv("SECTIONS", "hero, karaoke")
+    with pytest.raises(ValueError, match="karaoke"):
+        create_app(DATABASE=str(tmp_path / "t.sqlite3"))
+
+
+def test_info_only_invite_has_no_rsvp(monkeypatch, tmp_path):
+    monkeypatch.setenv("SECTIONS", "hero, details")
+    client = create_app(DATABASE=str(tmp_path / "t.sqlite3")).test_client()
+    body = client.get("/").get_data(as_text=True)
+    assert "<form" not in body
+    assert 'href="#rsvp"' not in body  # no button pointing at nothing
+    assert rsvp(client).status_code == 404
+
+
+def test_poster_file_is_ignored_without_its_section(page):
+    body = page(POSTER="poster.jpg", SECTIONS="hero, details, rsvp")
+    assert '<img class="poster"' not in body
+    assert 'class="display"' in body  # the big type comes back
+
+
 def test_no_footer_line(client):
     body = client.get("/").get_data(as_text=True)
     assert "<footer" not in body
@@ -177,7 +204,7 @@ def test_swap_budget_is_optional(page):
 
 
 def test_swap_can_be_switched_off(page):
-    body = page(WHITE_ELEPHANT="0")
+    body = page(SECTIONS="hero, details, rsvp")
     assert 'id="white-elephant"' not in body
     assert 'name="white_elephant"' not in body
 

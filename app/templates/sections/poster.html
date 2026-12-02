@@ -1,0 +1,7 @@
+{# poster: Poster image on top (POSTER=file in app/static/img/). Hidden when POSTER is blank. #}
+{% if party.poster %}
+<figure class="poster-frame">
+  <img class="poster" src="{{ url_for('static', filename='img/' ~ party.poster) }}"
+       alt="{{ party.poster_alt or party.possessive_line ~ ', ' ~ party.date_long }}">
+</figure>
+{% endif %}

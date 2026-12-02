@@ -81,6 +81,8 @@ def index():
 
 @bp.post("/rsvp")
 def rsvp():
+    if "rsvp" not in current_app.config["PARTY"].sections:
+        abort(404)
     form = {key: value.strip() for key, value in request.form.items()}
     row, errors = parse_rsvp(form, current_app.config["PARTY"])
     if errors:

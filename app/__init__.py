@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -26,9 +27,18 @@ def create_app(**overrides) -> Flask:
     if os.environ.get("TRUST_PROXY", "0") == "1":
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
+    check_sections(app)
     db.init_app(app)
 
     from .routes import bp
 
     app.register_blueprint(bp)
     return app
+
+
+def check_sections(app: Flask) -> None:
+    """Fail at startup, not mid-party, if SECTIONS names a template that isn't there."""
+    available = {p.stem for p in Path(app.root_path, "templates", "sections").glob("*.html")}
+    unknown = [s for s in app.config["PARTY"].sections if s not in available]
+    if unknown:
+        raise ValueError(f"SECTIONS lists {unknown}; available: {sorted(available)}")

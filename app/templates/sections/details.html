@@ -1,0 +1,35 @@
+{# details: When, where (+ Maps link), dress code, what to bring, notes, Add to calendar. #}
+<section class="details card">
+  <div class="detail">
+    <h2>When</h2>
+    <p class="strong">{{ party.date_long }}</p>
+    <p>{{ party.time_range }}</p>
+  </div>
+  <div class="detail">
+    <h2>Where</h2>
+    <p class="strong">{{ party.venue_name }}</p>
+    {% if party.venue_address %}<p>{{ party.venue_address }}</p>{% endif %}
+    <p><a class="link" href="{{ party.map_url }}" target="_blank" rel="noopener">Open in Maps &rarr;</a></p>
+  </div>
+  {% if party.dress_code %}
+  <div class="detail">
+    <h2>Wear</h2>
+    <p>{{ party.dress_code }}</p>
+  </div>
+  {% endif %}
+  {% if party.bring %}
+  <div class="detail">
+    <h2>Bring</h2>
+    <p>{{ party.bring }}</p>
+  </div>
+  {% endif %}
+  {% if party.notes %}
+  <div class="detail wide">
+    <h2>Good to know</h2>
+    <p>{{ party.notes }}</p>
+  </div>
+  {% endif %}
+  <div class="detail wide center">
+    <a class="btn ghost" href="{{ url_for('invite.invite_ics') }}">Add to calendar</a>
+  </div>
+</section>

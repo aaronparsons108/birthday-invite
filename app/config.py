@@ -17,9 +17,17 @@ def env(name: str, default: str = "") -> str:
     return os.environ.get(name, "").strip() or default
 
 
+def env_list(name: str, default: str = "") -> tuple[str, ...]:
+    """'a, b,c' -> ('a', 'b', 'c')"""
+    return tuple(item.strip() for item in env(name, default).split(",") if item.strip())
+
+
 def env_date(name: str, default: str = "") -> datetime | None:
     raw = env(name, default)
     return datetime.fromisoformat(raw) if raw else None
+
+
+DEFAULT_SECTIONS = "poster, hero, details, white_elephant, rsvp"
 
 
 def _fmt_time(dt: datetime) -> str:
@@ -67,11 +75,20 @@ class Party:
     contact: str = ""
     poster: str = ""
     poster_alt: str = ""
-    white_elephant: bool = True
+    sections: tuple[str, ...] = ()
     gift: str = "gift"
     gift_budget: str = ""
     accent: str = "#f2c14e"
     accent_soft: str = "#7b5cff"
+
+    # --- which sections are on --------------------------------------------
+    @property
+    def show_poster(self) -> bool:
+        return bool(self.poster) and "poster" in self.sections
+
+    @property
+    def white_elephant(self) -> bool:
+        return "white_elephant" in self.sections
 
     # --- who it's for ----------------------------------------------------
     @property
@@ -153,7 +170,7 @@ class Party:
             contact=env("CONTACT"),
             poster=env("POSTER"),
             poster_alt=env("POSTER_ALT"),
-            white_elephant=env("WHITE_ELEPHANT", "1") == "1",
+            sections=env_list("SECTIONS", DEFAULT_SECTIONS),
             gift=env("WHITE_ELEPHANT_GIFT", cls.gift).lower(),
             gift_budget=env("WHITE_ELEPHANT_BUDGET"),
             accent=env("ACCENT_COLOR", cls.accent),
