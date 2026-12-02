@@ -17,11 +17,18 @@ from .config import Party
 
 bp = Blueprint("invite", __name__)
 
+# A field real guests never see. Bots that fill in every input fill this too.
+HONEYPOT = "website"
+
 @bp.app_context_processor
 def inject_party():
     """Every template gets `party` (and its Google Calendar link) for free."""
     party = current_app.config["PARTY"]
-    return {"party": party, "google_calendar": google_calendar_url(party, _home())}
+    return {
+        "party": party,
+        "google_calendar": google_calendar_url(party, _home()),
+        "honeypot": HONEYPOT,
+    }
 
 
 def _home() -> str:
@@ -90,6 +97,10 @@ def rsvp():
     if "rsvp" not in current_app.config["PARTY"].sections:
         abort(404)
     form = {key: value.strip() for key, value in request.form.items()}
+    if form.get(HONEYPOT):
+        # Look like a success so the bot moves on, but keep it off the guest list.
+        current_app.logger.warning("Dropped an RSVP that filled the honeypot field")
+        return redirect(url_for("invite.thanks", coming=1))
     row, errors = parse_rsvp(form, current_app.config["PARTY"])
     if errors:
         return render_template("invitation.html", errors=errors, form=form), 400

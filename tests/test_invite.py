@@ -171,6 +171,19 @@ def test_invite_only_mode_drops_plus_ones(monkeypatch, tmp_path):
     assert "<strong>1</strong><span>heads coming</span>" in counts  # just Pat, not Pat + 4
 
 
+def test_bots_that_fill_the_honeypot_are_dropped(client):
+    res = rsvp(client, name="Totally Real Person", white_elephant="no", website="http://spam.example")
+    assert res.status_code == 302  # looks like it worked...
+    assert "/thanks" in res.location
+    assert b"Totally Real Person" not in client.get("/guests?key=secret").data  # ...but it didn't
+
+
+def test_honeypot_field_is_hidden_from_people(client):
+    body = client.get("/").get_data(as_text=True)
+    assert '<div class="hp" aria-hidden="true">' in body
+    assert 'name="website" tabindex="-1"' in body
+
+
 def test_regrets_skip_the_swap_question(client):
     assert rsvp(client, attending="no").status_code == 302
 

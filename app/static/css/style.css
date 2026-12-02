@@ -310,6 +310,9 @@ td.dim { color: var(--muted); white-space: nowrap; }
   height: auto;
 }
 
+/* the spam honeypot: off-screen for everyone, and aria-hidden for screen readers */
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
 /* visible to screen readers, not to eyes */
 .sr-only {
   position: absolute;

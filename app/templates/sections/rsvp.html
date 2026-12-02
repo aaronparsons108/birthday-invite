@@ -10,6 +10,10 @@
   {% endif %}
 
   <form method="post" action="{{ url_for('invite.rsvp') }}" novalidate>
+    {# honeypot: invisible to people, irresistible to form-filling bots (see routes.rsvp) #}
+    <div class="hp" aria-hidden="true">
+      <label>Leave this empty <input type="text" name="{{ honeypot }}" tabindex="-1" autocomplete="off"></label>
+    </div>
     <label class="field">
       <span>Your name</span>
       <input type="text" name="name" maxlength="80" value="{{ form.get('name', '') }}"
