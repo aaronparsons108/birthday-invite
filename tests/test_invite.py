@@ -31,6 +31,10 @@ def page(monkeypatch, tmp_path):
     return render
 
 
+def guest_list(client, key="secret") -> str:
+    return client.get(f"/guests?key={key}", follow_redirects=True).get_data(as_text=True)
+
+
 def rsvp(client, **fields):
     data = {"name": "Pat", "attending": "yes", "guests": "0", **fields}
     return client.post("/rsvp", data=data)
@@ -136,9 +140,9 @@ def test_rsvp_yes_is_saved_and_counted(client):
     assert res.status_code == 302
     assert b"See you there, Sam" in client.get(res.location).data
 
-    guests = client.get("/guests?key=secret")
-    assert b"Sam Doe" in guests.data
-    assert b"<strong>3</strong>" in guests.data  # Sam + 2
+    guests = guest_list(client)
+    assert "Sam Doe" in guests
+    assert "<strong>3</strong>" in guests  # Sam + 2
 
 
 def test_rsvp_requires_a_name(client):
@@ -167,7 +171,7 @@ def test_invite_only_mode_drops_plus_ones(monkeypatch, tmp_path):
     assert 'name="guests"' not in body
     assert 'id="guest-gifts-field"' not in body
     assert rsvp(client, guests="4", white_elephant="no").status_code == 302  # ignored, not an error
-    counts = client.get("/guests?key=secret").get_data(as_text=True)
+    counts = guest_list(client)
     assert "<strong>1</strong><span>heads coming</span>" in counts  # just Pat, not Pat + 4
 
 
@@ -175,7 +179,7 @@ def test_bots_that_fill_the_honeypot_are_dropped(client):
     res = rsvp(client, name="Totally Real Person", white_elephant="no", website="http://spam.example")
     assert res.status_code == 302  # looks like it worked...
     assert "/thanks" in res.location
-    assert b"Totally Real Person" not in client.get("/guests?key=secret").data  # ...but it didn't
+    assert b"Totally Real Person" not in guest_list(client).encode()  # ...but it didn't
 
 
 def test_honeypot_field_is_hidden_from_people(client):
@@ -193,7 +197,7 @@ def test_custom_question_is_asked_and_answered(monkeypatch, tmp_path):
     client = create_app(DATABASE=str(tmp_path / "t.sqlite3"), HOST_KEY="secret").test_client()
     assert 'name="answer"' in client.get("/").get_data(as_text=True)
     rsvp(client, white_elephant="no", answer="September - Earth, Wind & Fire")
-    guests = client.get("/guests?key=secret").get_data(as_text=True)
+    guests = guest_list(client)
     assert "<th>Song request?</th>" in guests
     assert "September - Earth, Wind &amp; Fire" in guests
 
@@ -213,12 +217,42 @@ def test_old_databases_are_migrated(tmp_path):
     with closing(sqlite3.connect(path)) as conn:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(rsvps)")}
     assert set(db.MIGRATIONS) <= columns
-    assert b"Old Pal" in client.get("/guests?key=secret").data
+    assert b"Old Pal" in guest_list(client).encode()
 
 
 def test_guest_list_hidden_without_key(client):
     assert client.get("/guests").status_code == 404
     assert client.get("/guests?key=nope").status_code == 404
+
+
+def test_host_key_is_swapped_for_a_cookie(client):
+    res = client.get("/guests?key=secret")
+    assert res.status_code == 302 and res.location == "/guests"  # key leaves the URL
+    page = client.get("/guests")  # the cookie is enough from now on
+    assert page.status_code == 200
+    assert page.headers["Cache-Control"] == "no-store"
+    assert "noindex" in page.headers["X-Robots-Tag"]
+
+
+def test_blank_host_key_disables_the_guest_list(tmp_path):
+    client = create_app(DATABASE=str(tmp_path / "t.sqlite3"), HOST_KEY="").test_client()
+    assert client.get("/guests?key=").status_code == 404
+    assert client.get("/guests").status_code == 404
+
+
+def test_changing_the_host_key_logs_the_host_out(tmp_path):
+    db_path = str(tmp_path / "t.sqlite3")
+    old = create_app(DATABASE=db_path, HOST_KEY="old-key").test_client()
+    old.get("/guests?key=old-key")
+    new = create_app(DATABASE=db_path, HOST_KEY="new-key").test_client()
+    new.set_cookie("session", old.get_cookie("session").value)  # replay the old cookie
+    assert new.get("/guests").status_code == 404
+
+
+def test_static_urls_are_cache_busted(client):
+    body = client.get("/").get_data(as_text=True)
+    assert "/static/css/style.css?v=" in body
+    assert "/static/js/countdown.js?v=" in body
 
 
 # --- calendar ------------------------------------------------------------
@@ -320,7 +354,7 @@ def test_swap_can_be_switched_off(page):
 
 def test_gift_count_includes_the_guests_they_bring(client):
     rsvp(client, guests="2", white_elephant="yes", guest_gifts="2")
-    page = client.get("/guests?key=secret").get_data(as_text=True)
+    page = guest_list(client)
     assert "<strong>3</strong>" in page  # Pat + 2 wrapped gifts
 
 

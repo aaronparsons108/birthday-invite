@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import hmac
+
 from flask import (
     Blueprint,
     Response,
     abort,
     current_app,
+    make_response,
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
 
@@ -127,12 +131,37 @@ def invite_ics():
     )
 
 
+def _host_only() -> None:
+    """404 (not 403 -- don't confirm the page exists) unless this browser logged in."""
+    if not (current_app.config["HOST_KEY"] and session.get("host")):
+        abort(404)
+
+
+def _private(body: str, mimetype: str = "text/html") -> Response:
+    response = make_response(body)
+    response.mimetype = mimetype
+    response.headers.update(
+        {
+            "Cache-Control": "no-store",  # no copies in shared or browser caches
+            "X-Robots-Tag": "noindex, nofollow",
+            "Referrer-Policy": "no-referrer",
+        }
+    )
+    return response
+
+
 @bp.get("/guests")
 def guests():
-    """Private-ish list for the host: /guests?key=<HOST_KEY>."""
-    if request.args.get("key", "") != current_app.config["HOST_KEY"]:
+    """The host's guest list. Open /guests?key=<HOST_KEY> once; a signed cookie
+    remembers you and the key is dropped from the address bar and history."""
+    host_key = current_app.config["HOST_KEY"]
+    if "key" in request.args:
+        if host_key and hmac.compare_digest(request.args["key"].encode(), host_key.encode()):
+            session["host"] = True
+            return redirect(url_for("invite.guests"))
         abort(404)
-    return render_template("guests.html", rsvps=db.list_rsvps(), counts=db.head_count())
+    _host_only()
+    return _private(render_template("guests.html", rsvps=db.list_rsvps(), counts=db.head_count()))
 
 
 @bp.get("/healthz")
