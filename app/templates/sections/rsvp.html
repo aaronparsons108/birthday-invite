@@ -32,12 +32,14 @@
       {{ err('attending') }}
     </fieldset>
 
+    {% if party.max_guests %}
     <label class="field">
-      <span>Bringing anyone? <small>(how many extra)</small></span>
-      <input type="number" name="guests" min="0" max="5" value="{{ form.get('guests', '0') }}"
+      <span>Bringing anyone? <small>(up to {{ party.max_guests }} extra)</small></span>
+      <input type="number" name="guests" min="0" max="{{ party.max_guests }}" value="{{ form.get('guests', '0') }}"
              class="{{ bad('guests') }}">
       {{ err('guests') }}
     </label>
+    {% endif %}
 
     {% if party.white_elephant %}
     <fieldset class="field {{ bad('white_elephant') }}">
@@ -57,13 +59,15 @@
       {{ err('white_elephant') }}
     </fieldset>
 
+    {% if party.max_guests %}
     <label class="field" id="guest-gifts-field"
            {{ 'hidden' if (form.get('guests', '0') | int) < 1 }}>
       <span>How many of your guests are playing too? <small>(one wrapped {{ party.gift }} each)</small></span>
-      <input type="number" name="guest_gifts" min="0" max="5" value="{{ form.get('guest_gifts', '0') }}"
-             class="{{ bad('guest_gifts') }}">
+      <input type="number" name="guest_gifts" min="0" max="{{ party.max_guests }}"
+             value="{{ form.get('guest_gifts', '0') }}" class="{{ bad('guest_gifts') }}">
       {{ err('guest_gifts') }}
     </label>
+    {% endif %}
     {% endif %}
 
     <label class="field">

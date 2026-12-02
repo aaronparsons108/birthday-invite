@@ -79,6 +79,7 @@ class Party:
     poster_alt: str = ""
     sections: tuple[str, ...] = ()
     schedule: tuple[tuple[str, str], ...] = ()
+    max_guests: int = 5
     gift: str = "gift"
     gift_budget: str = ""
     accent: str = "#f2c14e"
@@ -188,6 +189,7 @@ class Party:
             poster_alt=env("POSTER_ALT"),
             sections=env_list("SECTIONS", DEFAULT_SECTIONS),
             schedule=cls.parse_schedule(env("SCHEDULE")),
+            max_guests=int(env("MAX_GUESTS", str(cls.max_guests))),
             gift=env("WHITE_ELEPHANT_GIFT", cls.gift).lower(),
             gift_budget=env("WHITE_ELEPHANT_BUDGET"),
             accent=env("ACCENT_COLOR", cls.accent),

@@ -12,6 +12,9 @@
 
 * { box-sizing: border-box; }
 
+/* `hidden` must win over any display rule (rsvp.js toggles it on form fields) */
+[hidden] { display: none !important; }
+
 html { scroll-behavior: smooth; }
 
 body {

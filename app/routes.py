@@ -17,9 +17,6 @@ from .config import Party
 
 bp = Blueprint("invite", __name__)
 
-MAX_GUESTS = 5
-
-
 @bp.app_context_processor
 def inject_party():
     """Every template gets `party` (and its Google Calendar link) for free."""
@@ -51,9 +48,10 @@ def parse_rsvp(form: dict[str, str], party: Party) -> tuple[dict, dict[str, str]
         errors["name"] = "That name is a little too long."
     if attending not in {"yes", "no"}:
         errors["attending"] = "Let me know if you can make it."
-    guests = _count(form.get("guests"), 0, MAX_GUESTS)
+    cap = party.max_guests
+    guests = _count(form.get("guests"), 0, cap) if cap else 0  # no field when cap is 0
     if guests is None:
-        errors["guests"] = f"Somewhere between 0 and {MAX_GUESTS}."
+        errors["guests"] = f"Somewhere between 0 and {cap}."
     if len(form.get("message", "")) > 500:
         errors["message"] = "Keep it under 500 characters."
 

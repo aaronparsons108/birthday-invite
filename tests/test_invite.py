@@ -149,6 +149,25 @@ def test_rsvp_rejects_bad_guest_counts(client, guests):
     assert rsvp(client, guests=guests, white_elephant="no").status_code == 400
 
 
+def test_plus_one_cap_is_configurable(monkeypatch, tmp_path):
+    monkeypatch.setenv("MAX_GUESTS", "2")
+    client = create_app(DATABASE=str(tmp_path / "t.sqlite3")).test_client()
+    assert "(up to 2 extra)" in client.get("/").get_data(as_text=True)
+    assert rsvp(client, guests="3", white_elephant="no").status_code == 400
+    assert rsvp(client, guests="2", white_elephant="no").status_code == 302
+
+
+def test_invite_only_mode_drops_plus_ones(monkeypatch, tmp_path):
+    monkeypatch.setenv("MAX_GUESTS", "0")
+    client = create_app(DATABASE=str(tmp_path / "t.sqlite3"), HOST_KEY="secret").test_client()
+    body = client.get("/").get_data(as_text=True)
+    assert 'name="guests"' not in body
+    assert 'id="guest-gifts-field"' not in body
+    assert rsvp(client, guests="4", white_elephant="no").status_code == 302  # ignored, not an error
+    counts = client.get("/guests?key=secret").get_data(as_text=True)
+    assert "<strong>1</strong><span>heads coming</span>" in counts  # just Pat, not Pat + 4
+
+
 def test_regrets_skip_the_swap_question(client):
     assert rsvp(client, attending="no").status_code == 302
 
