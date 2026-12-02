@@ -1,34 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Guest list{% endblock %}
+{% block page_class %}wide{% endblock %}
 
 {% block content %}
 <section class="card">
-  <h1 class="section-title">Guest list</h1>
+  <div class="guest-head">
+    <h1 class="section-title">Guest list</h1>
+    {% if rsvps %}<a class="btn ghost" href="{{ url_for('invite.guests_csv') }}">Download CSV</a>{% endif %}
+  </div>
 
   <div class="counts">
     <div><strong>{{ counts.coming }}</strong><span>heads coming</span></div>
     <div><strong>{{ counts.not_coming }}</strong><span>can&rsquo;t make it</span></div>
     <div><strong>{{ counts.replies }}</strong><span>replies</span></div>
+    {% if party.white_elephant %}
     <div><strong>{{ counts.gifts }}</strong><span>{{ party.gift }}s in the swap</span></div>
+    {% endif %}
   </div>
 
   {% if rsvps %}
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Name</th><th>Going</th><th>+</th><th>Swap</th><th>Contact</th>{% if party.rsvp_question %}<th>{{ party.question_label }}</th>{% endif %}<th>Note</th><th>Replied (UTC)</th></tr>
+        <tr>{% for label, _ in columns %}<th>{{ label }}</th>{% endfor %}</tr>
       </thead>
       <tbody>
         {% for r in rsvps %}
-        <tr>
-          <td>{{ r['name'] }}</td>
-          <td>{{ 'Yes' if r['attending'] else 'No' }}</td>
-          <td>{{ r['guests'] }}</td>
-          <td>{{ (r['white_elephant'] + r['guest_gifts']) or '-' }}</td>
-          <td>{{ r['contact'] }}</td>
-          {% if party.rsvp_question %}<td>{{ r['answer'] }}</td>{% endif %}
-          <td>{{ r['message'] }}</td>
-          <td class="dim">{{ r['submitted_at'] }}</td>
+        <tr class="{{ 'no' if not r['attending'] }}">
+          {% for _, get in columns %}<td>{{ get(r) }}</td>{% endfor %}
         </tr>
         {% endfor %}
       </tbody>

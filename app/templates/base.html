@@ -29,7 +29,7 @@
 <body>
   <div class="glow glow-a"></div>
   <div class="glow glow-b"></div>
-  <main class="page">
+  <main class="page {% block page_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
   {% block scripts %}{% endblock %}

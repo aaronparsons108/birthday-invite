@@ -1,3 +1,5 @@
+import csv
+import io
 import sqlite3
 from contextlib import closing
 
@@ -247,6 +249,40 @@ def test_changing_the_host_key_logs_the_host_out(tmp_path):
     new = create_app(DATABASE=db_path, HOST_KEY="new-key").test_client()
     new.set_cookie("session", old.get_cookie("session").value)  # replay the old cookie
     assert new.get("/guests").status_code == 404
+
+
+# --- guest list export ---------------------------------------------------
+def test_csv_export_needs_the_host_cookie(client):
+    assert client.get("/guests.csv").status_code == 404
+    guest_list(client)  # log in
+    res = client.get("/guests.csv")
+    assert res.status_code == 200
+    assert res.mimetype == "text/csv"
+    assert 'filename="guest-list.csv"' in res.headers["Content-Disposition"]
+    assert res.headers["Cache-Control"] == "no-store"
+
+
+def test_csv_matches_the_table_and_defuses_formulas(client):
+    rsvp(client, name="=HYPERLINK(\"http://evil\")", guests="1", white_elephant="yes",
+         guest_gifts="1", message="see you!")
+    guest_list(client)
+    text = client.get("/guests.csv").get_data(as_text=True)
+    header, row = list(csv.reader(io.StringIO(text.lstrip("﻿"))))
+    assert header == ["Name", "Going", "Plus", "Swap", "Contact", "Note", "Replied (UTC)"]
+    assert row[0].startswith("'=")  # opens as text in Excel/Sheets, not a live formula
+    assert row[1:4] == ["Yes", "1", "2"]
+    assert text.startswith("﻿")  # Excel reads it as UTF-8
+
+
+def test_columns_follow_the_features(monkeypatch, tmp_path):
+    monkeypatch.setenv("SECTIONS", "hero, details, rsvp")  # no gift swap
+    monkeypatch.setenv("MAX_GUESTS", "0")
+    monkeypatch.setenv("RSVP_QUESTION", "Dietary needs?")
+    client = create_app(DATABASE=str(tmp_path / "t.sqlite3"), HOST_KEY="secret").test_client()
+    rsvp(client)
+    page = guest_list(client)
+    assert "<th>Swap</th>" not in page and "<th>Plus</th>" not in page
+    assert "<th>Dietary needs?</th>" in page
 
 
 def test_static_urls_are_cache_busted(client):

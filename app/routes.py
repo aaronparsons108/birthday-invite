@@ -15,7 +15,7 @@ from flask import (
     url_for,
 )
 
-from . import db
+from . import db, guest_list
 from .calendar_file import build_ics, google_calendar_url
 from .config import Party
 
@@ -161,7 +161,24 @@ def guests():
             return redirect(url_for("invite.guests"))
         abort(404)
     _host_only()
-    return _private(render_template("guests.html", rsvps=db.list_rsvps(), counts=db.head_count()))
+    party = current_app.config["PARTY"]
+    page = render_template(
+        "guests.html",
+        rsvps=db.list_rsvps(),
+        counts=db.head_count(),
+        columns=guest_list.columns(party),
+    )
+    return _private(page)
+
+
+@bp.get("/guests.csv")
+def guests_csv():
+    """The same table as a spreadsheet, for seating charts and thank-you notes."""
+    _host_only()
+    rows = guest_list.to_csv(db.list_rsvps(), guest_list.columns(current_app.config["PARTY"]))
+    response = _private(rows, mimetype="text/csv")
+    response.headers["Content-Disposition"] = 'attachment; filename="guest-list.csv"'
+    return response
 
 
 @bp.get("/healthz")
