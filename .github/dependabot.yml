@@ -1,0 +1,16 @@
+# Weekly pull requests when Flask, gunicorn, the base image or the CI actions
+# get updates -- CI runs on each one, so green means safe to merge.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

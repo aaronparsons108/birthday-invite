@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]  # 3.12 is what the Docker image runs
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
+  docker:
+    # Build the production image and make sure it actually serves the invite.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t birthday-invite .
+      - name: Start the container with the demo settings
+        run: |
+          docker run -d --name invite -p 8000:8000 --env-file .env.example birthday-invite
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8000/healthz && exit 0
+            sleep 1
+          done
+          docker logs invite
+          exit 1
+      - name: Smoke-test the pages
+        run: |
+          curl -fs http://localhost:8000/ | grep -q "Maya and Jordan"
+          curl -fs http://localhost:8000/invite.ics | grep -q "BEGIN:VEVENT"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/guests)" = 404
+      - name: Container logs
+        if: always()
+        run: docker logs invite
