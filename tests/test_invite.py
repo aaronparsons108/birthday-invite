@@ -106,6 +106,23 @@ def test_countdown_end_is_optional(page):
     assert "data-end=" not in body  # countdown.js assumes six hours
 
 
+def test_schedule_parses_time_and_label():
+    assert Party.parse_schedule("8:00 PM | Doors open; ; Cake") == (
+        ("8:00 PM", "Doors open"),
+        ("", "Cake"),  # time is optional
+    )
+
+
+def test_schedule_section_lists_each_item(page):
+    body = page(SCHEDULE="8:00 PM | Doors open; 10:30 PM | Cake")
+    assert body.count("<li><time>") == 2
+    assert "<time>10:30 PM</time><span>Cake</span>" in body
+
+
+def test_blank_schedule_hides_the_section(page):
+    assert 'id="schedule"' not in page(SCHEDULE="")
+
+
 def test_no_footer_line(client):
     body = client.get("/").get_data(as_text=True)
     assert "<footer" not in body

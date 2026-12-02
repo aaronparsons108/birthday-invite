@@ -27,7 +27,7 @@ def env_date(name: str, default: str = "") -> datetime | None:
     return datetime.fromisoformat(raw) if raw else None
 
 
-DEFAULT_SECTIONS = "poster, hero, countdown, details, white_elephant, rsvp"
+DEFAULT_SECTIONS = "poster, hero, countdown, details, schedule, white_elephant, rsvp"
 
 
 def _fmt_time(dt: datetime) -> str:
@@ -76,6 +76,7 @@ class Party:
     poster: str = ""
     poster_alt: str = ""
     sections: tuple[str, ...] = ()
+    schedule: tuple[tuple[str, str], ...] = ()
     gift: str = "gift"
     gift_budget: str = ""
     accent: str = "#f2c14e"
@@ -152,6 +153,15 @@ class Party:
             raise ValueError("CELEBRANTS must list at least one 'Name:Age' pair")
         return tuple(people)
 
+    @staticmethod
+    def parse_schedule(raw: str) -> tuple[tuple[str, str], ...]:
+        """'8:00 PM | Doors; 9:30 PM | Cake' -> (('8:00 PM', 'Doors'), ('9:30 PM', 'Cake'))"""
+        items = []
+        for chunk in filter(None, (c.strip() for c in raw.split(";"))):
+            time, _, what = chunk.rpartition("|")
+            items.append((time.strip(), what.strip()))
+        return tuple(items)
+
     @classmethod
     def from_env(cls) -> Party:
         return cls(
@@ -171,6 +181,7 @@ class Party:
             poster=env("POSTER"),
             poster_alt=env("POSTER_ALT"),
             sections=env_list("SECTIONS", DEFAULT_SECTIONS),
+            schedule=cls.parse_schedule(env("SCHEDULE")),
             gift=env("WHITE_ELEPHANT_GIFT", cls.gift).lower(),
             gift_budget=env("WHITE_ELEPHANT_BUDGET"),
             accent=env("ACCENT_COLOR", cls.accent),

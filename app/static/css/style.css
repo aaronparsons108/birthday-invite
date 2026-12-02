@@ -156,6 +156,40 @@ body {
 .link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; }
 .link:hover { border-bottom-color: var(--accent); }
 
+/* ---- schedule ------------------------------------------------------ */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  gap: 18px;
+  align-items: baseline;
+}
+.timeline time {
+  text-align: right;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+/* a dot per item, joined by a thin line */
+.timeline span {
+  position: relative;
+  padding: 0 0 18px 22px;
+  border-left: 2px solid var(--card-line);
+}
+.timeline li:last-child span { border-left-color: transparent; padding-bottom: 0; }
+.timeline span::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 0.45em;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 /* ---- buttons -------------------------------------------------------- */
 .btn {
   display: inline-block;

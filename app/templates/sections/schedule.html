@@ -1,0 +1,12 @@
+{# schedule: The plan for the night, from SCHEDULE="8:00 PM | Doors open; 9:30 PM | Cake".
+   Hidden when SCHEDULE is blank. #}
+{% if party.schedule %}
+<section class="card" id="schedule">
+  <h2 class="section-title">The plan</h2>
+  <ol class="timeline">
+    {% for time, what in party.schedule %}
+    <li><time>{{ time }}</time><span>{{ what }}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
