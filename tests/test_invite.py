@@ -155,9 +155,25 @@ def test_blank_end_time_says_until_late(monkeypatch):
 def test_swap_rules_and_questions_appear(page):
     body = page()
     assert 'id="white-elephant"' in body
-    assert "Three steals and a drink is frozen" in body
+    assert "Three steals and a gift is frozen" in body
+    assert "except every gift is" not in body  # plain gifts need no caveat
     assert 'name="white_elephant"' in body
     assert 'id="guest-gifts-field"' in body
+
+
+@pytest.mark.parametrize(
+    "gift, phrase",
+    [("drink", "except every gift is a drink"), ("Ornament", "Three steals and an ornament is frozen")],
+)
+def test_swap_rules_follow_the_gift_type(page, gift, phrase):
+    body = page(WHITE_ELEPHANT_GIFT=gift)
+    assert phrase in body
+    assert f"I&rsquo;m bringing a wrapped {gift.lower()}" in body
+
+
+def test_swap_budget_is_optional(page):
+    assert "keep it around $25" in page(WHITE_ELEPHANT_BUDGET="$25")
+    assert "keep it around" not in page(WHITE_ELEPHANT_BUDGET="")
 
 
 def test_swap_can_be_switched_off(page):

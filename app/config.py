@@ -68,7 +68,8 @@ class Party:
     poster: str = ""
     poster_alt: str = ""
     white_elephant: bool = True
-    we_budget: str = ""
+    gift: str = "gift"
+    gift_budget: str = ""
     accent: str = "#f2c14e"
     accent_soft: str = "#7b5cff"
 
@@ -90,6 +91,11 @@ class Party:
     def possessive_line(self) -> str:
         """\"Maya's 21st & Jordan's 20th Birthday\""""
         return _join([f"{c.name}'s {c.ordinal}" for c in self.celebrants]) + " Birthday"
+
+    @property
+    def a_gift(self) -> str:
+        """'a drink', 'an ornament' -- the swap rules read naturally either way."""
+        return ("an " if self.gift[:1] in "aeiou" else "a ") + self.gift
 
     # --- when & where ----------------------------------------------------
     @property
@@ -148,7 +154,8 @@ class Party:
             poster=env("POSTER"),
             poster_alt=env("POSTER_ALT"),
             white_elephant=env("WHITE_ELEPHANT", "1") == "1",
-            we_budget=env("WHITE_ELEPHANT_BUDGET"),
+            gift=env("WHITE_ELEPHANT_GIFT", cls.gift).lower(),
+            gift_budget=env("WHITE_ELEPHANT_BUDGET"),
             accent=env("ACCENT_COLOR", cls.accent),
             accent_soft=env("ACCENT_COLOR_SOFT", cls.accent_soft),
         )

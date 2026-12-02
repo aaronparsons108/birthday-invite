@@ -72,25 +72,25 @@
 
 {% if party.white_elephant %}
 <section class="card swap" id="white-elephant">
-  <h2 class="section-title">The 'White Elephant' <span class="by">(our take on white elephant)</span></h2>
+  <h2 class="section-title">White Elephant <span class="by">optional gift swap</span></h2>
   <p class="lede">
-    Same game as the Christmas classic, except every gift is a drink. Totally optional, plenty of
-    people will just come for the party.
+    The classic gift-swap game{% if party.gift != 'gift' %}, except every gift is {{ party.a_gift }}{% endif %}.
+    Totally optional &mdash; plenty of people will just come for the party.
   </p>
   <ol class="rules">
-    <li><strong>Buy a drink.</strong> A bottle, a six-pack, a cocktail kit, whatever you'd want to
-      unwrap yourself{% if party.we_budget %} &mdash; keep it around {{ party.we_budget }}{% endif %}.</li>
+    <li><strong>Bring {{ party.a_gift }}</strong> you&rsquo;d be happy to unwrap yourself{% if party.gift_budget %}
+      &mdash; keep it around {{ party.gift_budget }}{% endif %}.</li>
     <li><strong>Wrap it</strong> so nobody can tell what it is. Bag, paper, duct tape, we don't judge.</li>
     <li><strong>Add it to the pile</strong> when you arrive, and grab a number.</li>
     <li><strong>Number 1 opens first.</strong> After that, on your turn you either unwrap something
-      new or steal a drink someone already opened.</li>
+      new or steal {{ party.a_gift }} someone already opened.</li>
     <li><strong>Get stolen from and you pick again</strong>, open a new one or steal from
       somebody else (just not the person who took yours back immediately).</li>
-    <li><strong>Three steals and a drink is frozen.</strong> It stays with whoever's holding it.</li>
+    <li><strong>Three steals and {{ party.a_gift }} is frozen.</strong> It stays with whoever's holding it.</li>
     <li><strong>Number 1 goes last too</strong>, with one final chance to swap into anything unfrozen.</li>
   </ol>
   <p class="fineprint">
-    If you don't want to bring a drink and play, no worries!
+    Not playing? No worries &mdash; just come for the party.
   </p>
 </section>
 {% endif %}
@@ -139,7 +139,7 @@
         <label class="choice">
           <input type="radio" name="white_elephant" value="yes"
                  {{ 'checked' if form.get('white_elephant') == 'yes' }}>
-          <span>I&rsquo;m bringing a wrapped drink</span>
+          <span>I&rsquo;m bringing a wrapped {{ party.gift }}</span>
         </label>
         <label class="choice">
           <input type="radio" name="white_elephant" value="no"
@@ -152,7 +152,7 @@
 
     <label class="field" id="guest-gifts-field"
            {{ 'hidden' if (form.get('guests', '0') | int) < 1 }}>
-      <span>How many of your guests are playing too? <small>(one wrapped drink each)</small></span>
+      <span>How many of your guests are playing too? <small>(one wrapped {{ party.gift }} each)</small></span>
       <input type="number" name="guest_gifts" min="0" max="5" value="{{ form.get('guest_gifts', '0') }}"
              class="{{ bad('guest_gifts') }}">
       {{ err('guest_gifts') }}
