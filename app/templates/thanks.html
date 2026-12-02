@@ -9,6 +9,7 @@
     <p class="tagline">{{ party.date_long }} &middot; {{ party.time_range }} &middot; {{ party.venue_name }}</p>
     <div class="row">
       <a class="btn" href="{{ url_for('invite.invite_ics') }}">Add to calendar</a>
+      <a class="btn ghost" href="{{ google_calendar }}" target="_blank" rel="noopener">Google Calendar</a>
       <a class="btn ghost" href="{{ url_for('invite.index') }}">Back to the invite</a>
     </div>
   {% else %}

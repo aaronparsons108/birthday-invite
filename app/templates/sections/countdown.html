@@ -1,7 +1,7 @@
 {# countdown: Live timer to PARTY_START. Flips to a message when the party starts, and
    another when it ends (PARTY_END, or 6 hours in). Logic: static/js/countdown.js #}
 <section class="card countdown-card" id="countdown" data-start="{{ party.iso_start }}"
-         {%- if party.ends_at %} data-end="{{ party.ends_at.isoformat() }}"{% endif %}>
+         data-end="{{ party.ends.isoformat() }}">
   <div class="upcoming">
     <p class="eyebrow">The party starts in</p>
     <div class="countdown">

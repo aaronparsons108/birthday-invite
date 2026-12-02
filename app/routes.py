@@ -12,7 +12,7 @@ from flask import (
 )
 
 from . import db
-from .calendar_file import build_ics
+from .calendar_file import build_ics, google_calendar_url
 from .config import Party
 
 bp = Blueprint("invite", __name__)
@@ -22,8 +22,13 @@ MAX_GUESTS = 5
 
 @bp.app_context_processor
 def inject_party():
-    """Every template gets `party` for free."""
-    return {"party": current_app.config["PARTY"]}
+    """Every template gets `party` (and its Google Calendar link) for free."""
+    party = current_app.config["PARTY"]
+    return {"party": party, "google_calendar": google_calendar_url(party, _home())}
+
+
+def _home() -> str:
+    return url_for("invite.index", _external=True)
 
 
 def _count(raw: str, low: int, high: int) -> int | None:
@@ -104,7 +109,7 @@ def thanks():
 @bp.get("/invite.ics")
 def invite_ics():
     return Response(
-        build_ics(current_app.config["PARTY"]),
+        build_ics(current_app.config["PARTY"], url=_home()),
         mimetype="text/calendar",
         headers={"Content-Disposition": 'attachment; filename="birthday.ics"'},
     )

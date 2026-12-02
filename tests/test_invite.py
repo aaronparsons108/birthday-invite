@@ -100,10 +100,9 @@ def test_countdown_is_its_own_section(page):
     assert 'id="countdown"' not in page(SECTIONS="hero, details, rsvp")
 
 
-def test_countdown_end_is_optional(page):
-    body = page(PARTY_END="")
-    assert 'id="countdown"' in body
-    assert "data-end=" not in body  # countdown.js assumes six hours
+def test_countdown_end_defaults_to_six_hours(page):
+    body = page(PARTY_START="2027-03-06T20:00:00", PARTY_END="")
+    assert 'data-end="2027-03-07T02:00:00"' in body
 
 
 def test_schedule_parses_time_and_label():
@@ -166,6 +165,23 @@ def test_calendar_download(client):
     assert res.mimetype == "text/calendar"
     body = res.get_data(as_text=True)
     assert "BEGIN:VEVENT" in body and "DTSTART:" in body
+
+
+def test_ics_follows_the_spec(monkeypatch):
+    monkeypatch.setenv("CELEBRANTS", "Maya:21, Jordan:20")
+    monkeypatch.setenv("PARTY_NOTES", "Park on the street, buzz 4B. " * 6)  # long line
+    ics = build_ics(Party.from_env(), url="https://example.com/")
+    lines = ics.split("\r\n")
+    assert all(len(line.encode()) <= 75 for line in lines)  # folded
+    assert any(line.startswith("UID:") and "maya-and-jordan@" in line for line in lines)
+    assert next(line for line in lines if line.startswith("DTSTAMP:")).endswith("Z")
+    assert "URL:https://example.com/" in lines
+
+
+def test_google_calendar_link(client):
+    body = client.get("/").get_data(as_text=True)
+    assert "https://calendar.google.com/calendar/render?action=TEMPLATE" in body
+    assert "dates=20270306T200000%2F20270307T020000" in body  # demo start + 6h
 
 
 def test_ics_escapes_commas(monkeypatch):

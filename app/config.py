@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import quote_plus
 
 
@@ -27,6 +27,8 @@ def env_date(name: str, default: str = "") -> datetime | None:
     return datetime.fromisoformat(raw) if raw else None
 
 
+# How long the party runs when PARTY_END is blank (calendar entry, countdown).
+DEFAULT_LENGTH = timedelta(hours=6)
 DEFAULT_SECTIONS = "poster, hero, countdown, details, schedule, white_elephant, rsvp"
 
 
@@ -119,6 +121,10 @@ class Party:
     @property
     def date_long(self) -> str:
         return self.starts_at.strftime("%A, %B ") + str(self.starts_at.day)
+
+    @property
+    def ends(self) -> datetime:
+        return self.ends_at or self.starts_at + DEFAULT_LENGTH
 
     @property
     def time_range(self) -> str:

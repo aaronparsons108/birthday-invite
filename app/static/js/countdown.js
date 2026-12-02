@@ -6,8 +6,8 @@
   if (!el) return;
 
   var start = new Date(el.dataset.start).getTime();
-  var end = el.dataset.end ? new Date(el.dataset.end).getTime() : start + 6 * 3600 * 1000;
-  if (isNaN(start)) return;
+  var end = new Date(el.dataset.end).getTime();
+  if (isNaN(start) || isNaN(end)) return;
 
   var units = el.querySelectorAll("[data-unit]");
   var seconds = { days: 86400, hours: 3600, minutes: 60, seconds: 1 };
