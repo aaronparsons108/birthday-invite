@@ -93,6 +93,19 @@ def test_poster_file_is_ignored_without_its_section(page):
     assert 'class="display"' in body  # the big type comes back
 
 
+def test_countdown_is_its_own_section(page):
+    body = page(PARTY_START="2027-03-06T20:00:00", PARTY_END="2027-03-07T01:00:00")
+    assert 'data-start="2027-03-06T20:00:00"' in body
+    assert 'data-end="2027-03-07T01:00:00"' in body
+    assert 'id="countdown"' not in page(SECTIONS="hero, details, rsvp")
+
+
+def test_countdown_end_is_optional(page):
+    body = page(PARTY_END="")
+    assert 'id="countdown"' in body
+    assert "data-end=" not in body  # countdown.js assumes six hours
+
+
 def test_no_footer_line(client):
     body = client.get("/").get_data(as_text=True)
     assert "<footer" not in body

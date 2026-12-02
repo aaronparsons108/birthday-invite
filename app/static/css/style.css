@@ -118,7 +118,22 @@ body {
   text-transform: uppercase;
   color: var(--muted);
 }
-.countdown.is-live span { color: var(--accent); }
+
+/* the countdown card swaps its content by state (set by countdown.js) */
+.countdown-card { text-align: center; padding-block: 26px; }
+.countdown-card .countdown { margin: 14px 0 0; }
+.countdown-msg {
+  display: none;
+  margin: 0;
+  font-family: Fraunces, Georgia, serif;
+  font-size: clamp(1.3rem, 4.5vw, 1.7rem);
+  font-weight: 600;
+}
+.countdown-card[data-state="live"] .upcoming,
+.countdown-card[data-state="over"] .upcoming { display: none; }
+.countdown-card[data-state="live"] .live,
+.countdown-card[data-state="over"] .over { display: block; }
+.countdown-card[data-state="live"] .live { color: var(--accent); }
 
 /* ---- details grid --------------------------------------------------- */
 .details {

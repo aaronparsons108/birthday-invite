@@ -1,40 +1,30 @@
-// Ticks down to the party. The start time comes from Python via a data attribute.
+// Ticks down to the party, then flips the card to "live" and later "over".
+// Times come from Python as data attributes (local time, no offset), so the
+// browser reads them in the guest's own timezone. CSS shows the right state.
 (function () {
   var el = document.getElementById("countdown");
   if (!el) return;
 
-  var target = new Date(el.dataset.start).getTime();
-  if (isNaN(target)) return;
+  var start = new Date(el.dataset.start).getTime();
+  var end = el.dataset.end ? new Date(el.dataset.end).getTime() : start + 6 * 3600 * 1000;
+  if (isNaN(start)) return;
 
-  var fields = {
-    days: el.querySelector('[data-unit="days"]'),
-    hours: el.querySelector('[data-unit="hours"]'),
-    minutes: el.querySelector('[data-unit="minutes"]'),
-    seconds: el.querySelector('[data-unit="seconds"]'),
-  };
-
-  function pad(n) {
-    return String(n).padStart(2, "0");
-  }
+  var units = el.querySelectorAll("[data-unit]");
+  var seconds = { days: 86400, hours: 3600, minutes: 60, seconds: 1 };
+  var rollover = { days: Infinity, hours: 24, minutes: 60, seconds: 60 };
 
   function tick() {
-    var left = target - Date.now();
-    if (left <= 0) {
-      el.classList.add("is-live");
-      fields.days.textContent = "00";
-      fields.hours.textContent = "00";
-      fields.minutes.textContent = "00";
-      fields.seconds.textContent = "00";
-      clearInterval(timer);
-      return;
-    }
-    var s = Math.floor(left / 1000);
-    fields.days.textContent = pad(Math.floor(s / 86400));
-    fields.hours.textContent = pad(Math.floor(s / 3600) % 24);
-    fields.minutes.textContent = pad(Math.floor(s / 60) % 60);
-    fields.seconds.textContent = pad(s % 60);
+    var now = Date.now();
+    el.dataset.state = now >= end ? "over" : now >= start ? "live" : "upcoming";
+    if (now >= start) return;
+
+    var left = Math.floor((start - now) / 1000);
+    units.forEach(function (span) {
+      var unit = span.dataset.unit;
+      span.textContent = String(Math.floor(left / seconds[unit]) % rollover[unit]).padStart(2, "0");
+    });
   }
 
   tick();
-  var timer = setInterval(tick, 1000);
+  setInterval(tick, 1000);
 })();

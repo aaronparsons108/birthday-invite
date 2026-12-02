@@ -27,7 +27,7 @@ def env_date(name: str, default: str = "") -> datetime | None:
     return datetime.fromisoformat(raw) if raw else None
 
 
-DEFAULT_SECTIONS = "poster, hero, details, white_elephant, rsvp"
+DEFAULT_SECTIONS = "poster, hero, countdown, details, white_elephant, rsvp"
 
 
 def _fmt_time(dt: datetime) -> str:

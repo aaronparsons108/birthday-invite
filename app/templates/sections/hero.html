@@ -1,4 +1,4 @@
-{# hero: Names, ages, title, tagline, countdown and the RSVP button. #}
+{# hero: Names, ages, title, tagline and the RSVP button. #}
 <section class="hero card">
   <p class="eyebrow">You&rsquo;re invited</p>
   {% if party.show_poster %}
@@ -12,13 +12,5 @@
   </h1>
   {% endif %}
   <p class="tagline">{{ party.tagline }}</p>
-
-  <div class="countdown" id="countdown" data-start="{{ party.iso_start }}">
-    <div class="unit"><span data-unit="days">&ndash;</span><label>days</label></div>
-    <div class="unit"><span data-unit="hours">&ndash;</span><label>hours</label></div>
-    <div class="unit"><span data-unit="minutes">&ndash;</span><label>min</label></div>
-    <div class="unit"><span data-unit="seconds">&ndash;</span><label>sec</label></div>
-  </div>
-
   {% if "rsvp" in party.sections %}<a class="btn" href="#rsvp">RSVP</a>{% endif %}
 </section>
