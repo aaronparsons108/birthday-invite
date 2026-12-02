@@ -80,6 +80,7 @@ class Party:
     sections: tuple[str, ...] = ()
     schedule: tuple[tuple[str, str], ...] = ()
     max_guests: int = 5
+    rsvp_question: str = ""
     gift: str = "gift"
     gift_budget: str = ""
     accent: str = "#f2c14e"
@@ -93,6 +94,11 @@ class Party:
     @property
     def white_elephant(self) -> bool:
         return "white_elephant" in self.sections
+
+    @property
+    def question_label(self) -> str:
+        """'Song request? (one track...)' -> 'Song request?' for the guest-list header."""
+        return self.rsvp_question.split("(")[0].strip()
 
     # --- who it's for ----------------------------------------------------
     @property
@@ -190,6 +196,7 @@ class Party:
             sections=env_list("SECTIONS", DEFAULT_SECTIONS),
             schedule=cls.parse_schedule(env("SCHEDULE")),
             max_guests=int(env("MAX_GUESTS", str(cls.max_guests))),
+            rsvp_question=env("RSVP_QUESTION"),
             gift=env("WHITE_ELEPHANT_GIFT", cls.gift).lower(),
             gift_budget=env("WHITE_ELEPHANT_BUDGET"),
             accent=env("ACCENT_COLOR", cls.accent),

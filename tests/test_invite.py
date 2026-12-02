@@ -1,6 +1,9 @@
+import sqlite3
+from contextlib import closing
+
 import pytest
 
-from app import create_app
+from app import create_app, db
 from app.calendar_file import build_ics
 from app.config import Party
 
@@ -170,6 +173,34 @@ def test_invite_only_mode_drops_plus_ones(monkeypatch, tmp_path):
 
 def test_regrets_skip_the_swap_question(client):
     assert rsvp(client, attending="no").status_code == 302
+
+
+def test_custom_question_is_asked_and_answered(monkeypatch, tmp_path):
+    monkeypatch.setenv("RSVP_QUESTION", "Song request? (one track that gets you dancing)")
+    client = create_app(DATABASE=str(tmp_path / "t.sqlite3"), HOST_KEY="secret").test_client()
+    assert 'name="answer"' in client.get("/").get_data(as_text=True)
+    rsvp(client, white_elephant="no", answer="September - Earth, Wind & Fire")
+    guests = client.get("/guests?key=secret").get_data(as_text=True)
+    assert "<th>Song request?</th>" in guests
+    assert "September - Earth, Wind &amp; Fire" in guests
+
+
+def test_no_question_no_field(page):
+    assert 'name="answer"' not in page(RSVP_QUESTION="")
+
+
+def test_old_databases_are_migrated(tmp_path):
+    """A database from before a column existed gains it on startup, rows intact."""
+    path = tmp_path / "old.sqlite3"
+    with closing(sqlite3.connect(path)) as old:
+        old.executescript(db.SCHEMA)
+        old.execute("INSERT INTO rsvps (name, attending, submitted_at) VALUES ('Old Pal', 1, 'x')")
+        old.commit()
+    client = create_app(DATABASE=str(path), HOST_KEY="secret").test_client()
+    with closing(sqlite3.connect(path)) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(rsvps)")}
+    assert set(db.MIGRATIONS) <= columns
+    assert b"Old Pal" in client.get("/guests?key=secret").data
 
 
 def test_guest_list_hidden_without_key(client):

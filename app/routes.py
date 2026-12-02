@@ -54,6 +54,8 @@ def parse_rsvp(form: dict[str, str], party: Party) -> tuple[dict, dict[str, str]
         errors["guests"] = f"Somewhere between 0 and {cap}."
     if len(form.get("message", "")) > 500:
         errors["message"] = "Keep it under 500 characters."
+    if len(form.get("answer", "")) > 200:
+        errors["answer"] = "Keep it under 200 characters."
 
     coming = attending == "yes"
     playing, gifts = False, 0
@@ -73,6 +75,7 @@ def parse_rsvp(form: dict[str, str], party: Party) -> tuple[dict, dict[str, str]
         "message": form.get("message", ""),
         "white_elephant": playing,
         "guest_gifts": gifts or 0,
+        "answer": form.get("answer", "") if party.rsvp_question else "",
     }
     return row, errors
 

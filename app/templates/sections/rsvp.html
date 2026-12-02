@@ -70,6 +70,15 @@
     {% endif %}
     {% endif %}
 
+    {% if party.rsvp_question %}
+    <label class="field">
+      <span>{{ party.rsvp_question }} <small>(optional)</small></span>
+      <input type="text" name="answer" maxlength="200" value="{{ form.get('answer', '') }}"
+             class="{{ bad('answer') }}">
+      {{ err('answer') }}
+    </label>
+    {% endif %}
+
     <label class="field">
       <span>Phone or email <small>(optional)</small></span>
       <input type="text" name="contact" maxlength="120" value="{{ form.get('contact', '') }}">

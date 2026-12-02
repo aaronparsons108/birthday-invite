@@ -25,11 +25,14 @@ CREATE TABLE IF NOT EXISTS rsvps (
 MIGRATIONS = {
     "white_elephant": "ALTER TABLE rsvps ADD COLUMN white_elephant INTEGER NOT NULL DEFAULT 0",
     "guest_gifts": "ALTER TABLE rsvps ADD COLUMN guest_gifts INTEGER NOT NULL DEFAULT 0",
+    "answer": "ALTER TABLE rsvps ADD COLUMN answer TEXT NOT NULL DEFAULT ''",
 }
 
 INSERT = """
-INSERT INTO rsvps (name, attending, guests, contact, message, white_elephant, guest_gifts, submitted_at)
-VALUES (:name, :attending, :guests, :contact, :message, :white_elephant, :guest_gifts, :submitted_at)
+INSERT INTO rsvps
+    (name, attending, guests, contact, message, white_elephant, guest_gifts, answer, submitted_at)
+VALUES
+    (:name, :attending, :guests, :contact, :message, :white_elephant, :guest_gifts, :answer, :submitted_at)
 """
 
 HEAD_COUNT = """

@@ -16,7 +16,7 @@
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Name</th><th>Going</th><th>+</th><th>Swap</th><th>Contact</th><th>Note</th><th>Replied (UTC)</th></tr>
+        <tr><th>Name</th><th>Going</th><th>+</th><th>Swap</th><th>Contact</th>{% if party.rsvp_question %}<th>{{ party.question_label }}</th>{% endif %}<th>Note</th><th>Replied (UTC)</th></tr>
       </thead>
       <tbody>
         {% for r in rsvps %}
@@ -26,6 +26,7 @@
           <td>{{ r['guests'] }}</td>
           <td>{{ (r['white_elephant'] + r['guest_gifts']) or '-' }}</td>
           <td>{{ r['contact'] }}</td>
+          {% if party.rsvp_question %}<td>{{ r['answer'] }}</td>{% endif %}
           <td>{{ r['message'] }}</td>
           <td class="dim">{{ r['submitted_at'] }}</td>
         </tr>
