@@ -150,7 +150,8 @@ ruff format --check .
 ```
 
 CI runs all three on every push and pull request. It runs the tests on Python 3.12
-and 3.13, then builds the production image, starts it, and checks the pages. See
+(the oldest supported) and 3.15 (what the Docker image runs), then builds the
+production image, starts it, and checks the pages. See
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Deploying
