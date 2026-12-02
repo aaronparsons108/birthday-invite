@@ -24,6 +24,7 @@ bp = Blueprint("invite", __name__)
 # A field real guests never see. Bots that fill in every input fill this too.
 HONEYPOT = "website"
 
+
 @bp.app_context_processor
 def inject_party():
     """Every template gets `party` (and its Google Calendar link) for free."""

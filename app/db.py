@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from flask import current_app, g
@@ -30,9 +30,11 @@ MIGRATIONS = {
 
 INSERT = """
 INSERT INTO rsvps
-    (name, attending, guests, contact, message, white_elephant, guest_gifts, answer, submitted_at)
+    (name, attending, guests, contact, message,
+     white_elephant, guest_gifts, answer, submitted_at)
 VALUES
-    (:name, :attending, :guests, :contact, :message, :white_elephant, :guest_gifts, :answer, :submitted_at)
+    (:name, :attending, :guests, :contact, :message,
+     :white_elephant, :guest_gifts, :answer, :submitted_at)
 """
 
 HEAD_COUNT = """
@@ -72,7 +74,7 @@ def init_db() -> None:
 
 
 def add_rsvp(rsvp: dict) -> None:
-    submitted_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    submitted_at = datetime.now(UTC).isoformat(timespec="seconds")
     get_db().execute(INSERT, {**rsvp, "submitted_at": submitted_at})
     get_db().commit()
 

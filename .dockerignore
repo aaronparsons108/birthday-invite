@@ -7,3 +7,5 @@ data/
 tests/
 .env
 README.md
+.ruff_cache
+pyproject.toml

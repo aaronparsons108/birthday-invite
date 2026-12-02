@@ -6,7 +6,7 @@ event lands at the party's local time in whatever calendar opens it.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from .config import Party
@@ -28,7 +28,7 @@ def _fold(line: str) -> str:
             out.append(current)
             current = " "
         current += char
-    return "\r\n".join(out + [current])
+    return "\r\n".join([*out, current])
 
 
 def _details(party: Party, url: str = "") -> str:
@@ -37,7 +37,7 @@ def _details(party: Party, url: str = "") -> str:
 
 def build_ics(party: Party, url: str = "", now: datetime | None = None) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", party.names.lower()).strip("-")
-    stamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    stamp = (now or datetime.now(UTC)).astimezone(UTC)
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",

@@ -178,7 +178,9 @@ def test_invite_only_mode_drops_plus_ones(monkeypatch, tmp_path):
 
 
 def test_bots_that_fill_the_honeypot_are_dropped(client):
-    res = rsvp(client, name="Totally Real Person", white_elephant="no", website="http://spam.example")
+    res = rsvp(
+        client, name="Totally Real Person", white_elephant="no", website="http://spam.example"
+    )
     assert res.status_code == 302  # looks like it worked...
     assert "/thanks" in res.location
     assert b"Totally Real Person" not in guest_list(client).encode()  # ...but it didn't
@@ -263,8 +265,14 @@ def test_csv_export_needs_the_host_cookie(client):
 
 
 def test_csv_matches_the_table_and_defuses_formulas(client):
-    rsvp(client, name="=HYPERLINK(\"http://evil\")", guests="1", white_elephant="yes",
-         guest_gifts="1", message="see you!")
+    rsvp(
+        client,
+        name='=HYPERLINK("http://evil")',
+        guests="1",
+        white_elephant="yes",
+        guest_gifts="1",
+        message="see you!",
+    )
     guest_list(client)
     text = client.get("/guests.csv").get_data(as_text=True)
     header, row = list(csv.reader(io.StringIO(text.lstrip("﻿"))))
@@ -369,7 +377,10 @@ def test_swap_rules_and_questions_appear(page):
 
 @pytest.mark.parametrize(
     "gift, phrase",
-    [("drink", "except every gift is a drink"), ("Ornament", "Three steals and an ornament is frozen")],
+    [
+        ("drink", "except every gift is a drink"),
+        ("Ornament", "Three steals and an ornament is frozen"),
+    ],
 )
 def test_swap_rules_follow_the_gift_type(page, gift, phrase):
     body = page(WHITE_ELEPHANT_GIFT=gift)
