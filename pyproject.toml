@@ -31,4 +31,5 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # so `import app` works under plain `pytest`, not only `python -m pytest`
 addopts = "-q"
