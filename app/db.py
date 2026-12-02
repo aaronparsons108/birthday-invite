@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -53,7 +54,6 @@ def get_db() -> sqlite3.Connection:
         path.parent.mkdir(parents=True, exist_ok=True)
         g.db = sqlite3.connect(path, timeout=15)
         g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA journal_mode=WAL")
     return g.db
 
 
@@ -64,13 +64,29 @@ def close_db(exc: BaseException | None = None) -> None:
 
 
 def init_db() -> None:
+    """Create and upgrade the schema. Every gunicorn worker runs this as it boots --
+    all at once on a fresh server -- so it has to be safe to run concurrently."""
     db = get_db()
-    db.executescript(SCHEMA)
+    # BEGIN IMMEDIATE takes the write lock up front: one worker creates and
+    # migrates, the others wait (connect timeout) and then find it already done.
+    db.execute("BEGIN IMMEDIATE")
+    db.execute(SCHEMA)
     existing = {row["name"] for row in db.execute("PRAGMA table_info(rsvps)")}
     for column, statement in MIGRATIONS.items():
         if column not in existing:
             db.execute(statement)
     db.commit()
+    # WAL lets guests load the page while someone is RSVPing. The mode is saved
+    # in the file, so set it once here; switching needs a moment when no sibling
+    # worker holds the file, which SQLite reports as "locked" instead of waiting.
+    for attempt in range(50):
+        try:
+            db.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as err:
+            if "locked" not in str(err) or attempt == 49:
+                raise
+            time.sleep(0.1)
 
 
 def add_rsvp(rsvp: dict) -> None:

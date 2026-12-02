@@ -1,6 +1,7 @@
 import csv
 import io
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 import pytest
@@ -222,6 +223,17 @@ def test_old_databases_are_migrated(tmp_path):
         columns = {row[1] for row in conn.execute("PRAGMA table_info(rsvps)")}
     assert set(db.MIGRATIONS) <= columns
     assert b"Old Pal" in guest_list(client).encode()
+
+
+def test_workers_can_boot_at_the_same_time(tmp_path):
+    """gunicorn starts every worker at once, each setting up the same new database.
+    This used to fail now and then with 'database is locked'."""
+    for round_ in range(5):
+        path = str(tmp_path / f"race{round_}.sqlite3")
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(lambda _, p=path: create_app(DATABASE=p), range(8)))  # no exception
+        with closing(sqlite3.connect(path)) as conn:
+            assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
 
 
 def test_guest_list_hidden_without_key(client):
