@@ -20,11 +20,26 @@ CREATE TABLE IF NOT EXISTS rsvps (
 );
 """
 
-# columns added after the first RSVPs were already saved
+# Columns added after the first RSVPs were saved. Add a feature that stores
+# something new? Add one line here and existing databases upgrade on startup.
 MIGRATIONS = {
     "white_elephant": "ALTER TABLE rsvps ADD COLUMN white_elephant INTEGER NOT NULL DEFAULT 0",
     "guest_gifts": "ALTER TABLE rsvps ADD COLUMN guest_gifts INTEGER NOT NULL DEFAULT 0",
 }
+
+INSERT = """
+INSERT INTO rsvps (name, attending, guests, contact, message, white_elephant, guest_gifts, submitted_at)
+VALUES (:name, :attending, :guests, :contact, :message, :white_elephant, :guest_gifts, :submitted_at)
+"""
+
+HEAD_COUNT = """
+SELECT COUNT(*)                                                        AS replies,
+       COALESCE(SUM(CASE WHEN attending THEN 1 + guests ELSE 0 END), 0) AS coming,
+       COALESCE(SUM(CASE WHEN attending THEN 0 ELSE 1 END), 0)          AS not_coming,
+       COALESCE(SUM(CASE WHEN attending
+                         THEN white_elephant + guest_gifts ELSE 0 END), 0) AS gifts
+FROM rsvps
+"""
 
 
 def get_db() -> sqlite3.Connection:
@@ -34,7 +49,6 @@ def get_db() -> sqlite3.Connection:
         g.db = sqlite3.connect(path, timeout=15)
         g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA journal_mode=WAL")
-        g.db.execute("PRAGMA busy_timeout=15000")
     return g.db
 
 
@@ -54,32 +68,10 @@ def init_db() -> None:
     db.commit()
 
 
-def add_rsvp(
-    name: str,
-    attending: bool,
-    guests: int,
-    contact: str,
-    message: str,
-    white_elephant: bool = False,
-    guest_gifts: int = 0,
-) -> None:
-    db = get_db()
-    db.execute(
-        "INSERT INTO rsvps"
-        " (name, attending, guests, contact, message, white_elephant, guest_gifts, submitted_at)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            name,
-            1 if attending else 0,
-            guests,
-            contact,
-            message,
-            1 if white_elephant else 0,
-            guest_gifts,
-            datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        ),
-    )
-    db.commit()
+def add_rsvp(rsvp: dict) -> None:
+    submitted_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    get_db().execute(INSERT, {**rsvp, "submitted_at": submitted_at})
+    get_db().commit()
 
 
 def list_rsvps() -> list[sqlite3.Row]:
@@ -87,21 +79,7 @@ def list_rsvps() -> list[sqlite3.Row]:
 
 
 def head_count() -> dict[str, int]:
-    row = get_db().execute(
-        "SELECT"
-        " COALESCE(SUM(CASE WHEN attending = 1 THEN 1 + guests ELSE 0 END), 0) AS coming,"
-        " COALESCE(SUM(CASE WHEN attending = 0 THEN 1 ELSE 0 END), 0)          AS not_coming,"
-        " COUNT(*)                                                            AS replies,"
-        " COALESCE(SUM(CASE WHEN attending = 1"
-        "                   THEN white_elephant + guest_gifts ELSE 0 END), 0)  AS gifts"
-        " FROM rsvps"
-    ).fetchone()
-    return {
-        "coming": row["coming"],
-        "not_coming": row["not_coming"],
-        "replies": row["replies"],
-        "gifts": row["gifts"],
-    }
+    return dict(get_db().execute(HEAD_COUNT).fetchone())
 
 
 def init_app(app) -> None:

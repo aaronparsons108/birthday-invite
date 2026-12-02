@@ -13,6 +13,7 @@ from flask import (
 
 from . import db
 from .calendar_file import build_ics
+from .config import Party
 
 bp = Blueprint("invite", __name__)
 
@@ -25,6 +26,54 @@ def inject_party():
     return {"party": current_app.config["PARTY"]}
 
 
+def _count(raw: str, low: int, high: int) -> int | None:
+    """'2' -> 2 if it is a whole number in [low, high], else None."""
+    try:
+        value = int(raw or 0)
+    except ValueError:
+        return None
+    return value if low <= value <= high else None
+
+
+def parse_rsvp(form: dict[str, str], party: Party) -> tuple[dict, dict[str, str]]:
+    """Validate a submitted RSVP form. Returns (clean row for the db, errors)."""
+    errors: dict[str, str] = {}
+    name, attending = form.get("name", ""), form.get("attending")
+
+    if not name:
+        errors["name"] = "Please tell me who you are."
+    elif len(name) > 80:
+        errors["name"] = "That name is a little too long."
+    if attending not in {"yes", "no"}:
+        errors["attending"] = "Let me know if you can make it."
+    guests = _count(form.get("guests"), 0, MAX_GUESTS)
+    if guests is None:
+        errors["guests"] = f"Somewhere between 0 and {MAX_GUESTS}."
+    if len(form.get("message", "")) > 500:
+        errors["message"] = "Keep it under 500 characters."
+
+    coming = attending == "yes"
+    playing, gifts = False, 0
+    if party.white_elephant and coming:
+        playing = form.get("white_elephant") == "yes"
+        if form.get("white_elephant") not in {"yes", "no"}:
+            errors["white_elephant"] = "Playing White Elephant, or nah?"
+        gifts = _count(form.get("guest_gifts"), 0, guests or 0)
+        if gifts is None:
+            errors["guest_gifts"] = "Can't be more than the number of people you're bringing."
+
+    row = {
+        "name": name,
+        "attending": coming,
+        "guests": guests if coming else 0,
+        "contact": form.get("contact", "")[:120],
+        "message": form.get("message", ""),
+        "white_elephant": playing,
+        "guest_gifts": gifts or 0,
+    }
+    return row, errors
+
+
 @bp.get("/")
 def index():
     return render_template("invitation.html", errors={}, form={})
@@ -32,63 +81,12 @@ def index():
 
 @bp.post("/rsvp")
 def rsvp():
-    form = {
-        "name": request.form.get("name", "").strip(),
-        "attending": request.form.get("attending", ""),
-        "guests": request.form.get("guests", "0").strip() or "0",
-        "contact": request.form.get("contact", "").strip(),
-        "message": request.form.get("message", "").strip(),
-        "white_elephant": request.form.get("white_elephant", ""),
-        "guest_gifts": request.form.get("guest_gifts", "0").strip() or "0",
-    }
-    party = current_app.config["PARTY"]
-    errors: dict[str, str] = {}
-
-    if not form["name"]:
-        errors["name"] = "Please tell me who you are."
-    elif len(form["name"]) > 80:
-        errors["name"] = "That name is a little too long."
-
-    if form["attending"] not in {"yes", "no"}:
-        errors["attending"] = "Let me know if you can make it."
-
-    try:
-        guests = int(form["guests"])
-    except ValueError:
-        guests = 0
-        errors["guests"] = "Use a number, please."
-    if guests < 0 or guests > MAX_GUESTS:
-        errors["guests"] = f"Somewhere between 0 and {MAX_GUESTS}."
-
-    if len(form["message"]) > 500:
-        errors["message"] = "Keep it under 500 characters."
-
-    playing = form["white_elephant"] == "yes"
-    guest_gifts = 0
-    if party.white_elephant and form["attending"] == "yes":
-        if form["white_elephant"] not in {"yes", "no"}:
-            errors["white_elephant"] = "Playing White Elephant, or nah?"
-        try:
-            guest_gifts = int(form["guest_gifts"])
-        except ValueError:
-            errors["guest_gifts"] = "Use a number, please."
-        if guest_gifts < 0 or guest_gifts > guests:
-            errors["guest_gifts"] = "Can't be more than the number of people you're bringing."
-
+    form = {key: value.strip() for key, value in request.form.items()}
+    row, errors = parse_rsvp(form, current_app.config["PARTY"])
     if errors:
         return render_template("invitation.html", errors=errors, form=form), 400
-
-    attending = form["attending"] == "yes"
-    db.add_rsvp(
-        name=form["name"],
-        attending=attending,
-        guests=guests if attending else 0,
-        contact=form["contact"][:120],
-        message=form["message"],
-        white_elephant=attending and playing,
-        guest_gifts=guest_gifts if attending else 0,
-    )
-    return redirect(url_for("invite.thanks", coming="1" if attending else "0", who=form["name"]))
+    db.add_rsvp(row)
+    return redirect(url_for("invite.thanks", coming=int(row["attending"]), who=row["name"]))
 
 
 @bp.get("/thanks")
@@ -103,9 +101,8 @@ def thanks():
 
 @bp.get("/invite.ics")
 def invite_ics():
-    party = current_app.config["PARTY"]
     return Response(
-        build_ics(party),
+        build_ics(current_app.config["PARTY"]),
         mimetype="text/calendar",
         headers={"Content-Disposition": 'attachment; filename="birthday.ics"'},
     )
